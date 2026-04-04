@@ -15,7 +15,13 @@ JSON - A simple way to store account data and balance without needing a huge dat
 Qt Style Sheets(QSS) - It works similarly to CSS (Cascading Style Sheets) in web development, allowing developers to change colors, backgrounds, borders and layouts of widgets without changing the underlying code.
 ***
 
-3. Backend and Frontend
-The Frontend is the
+3.** Backend and Frontend:**
+     
+ When a user interacts with the Frontend (like clicking "ADD"), it sends a Signal to the Backend. The Backend then processes the logic—performing the math, updating the account data, and saving it to the JSON file. Once the data is processed, the Backend sends a response back to the Frontend by calling a refresh function. This tells the UI to update the labels on the screen so the user immediately sees their new balance. For the Expense Bot, the Backend also acts as a bridge, sending the user's balance and question to the Gemini API and then displaying the AI's answer back in the chat window.
 
+4.**Decisions & Trade-offs:**
+
+* **Simple Files vs. Databases:** I chose to use a JSON file instead of a big database because my app is for one person at a time. It's much faster to set up for a school project and easy to read.
+* **One Window Design:** Instead of having five different windows pop up, I kept everything in one window that changes its content. This makes the app feel smoother and less messy.
+* **Local Storage:** I decided to keep the JSON file in the same folder as the script. This makes the app "portable" so it works on any computer.
 
