@@ -1,27 +1,46 @@
-**1. Core features:**
-* **Login and Sign Up:** A custon system that handles user is built. When the user signs up, the app creates a new key in a Phyton dictionary with the username and saves the password with a starting balance of $0.00. When the user logins, the app checks if the username exists in the JSON file and if the password matches exactly.
-* **Adding and Spending Money:** We wrote a function that takes the number the user typed in and either adds it or subtracts it from the total balance. Error check was made using `try-except` so the app wont crash if the user accidentaly wrote letters instead of numbers.
-* **Expense Bot(AI):** We integrated the Gemini AI API that uses Gemini AI as the bot because we don't have the neccesary skill set to make an AI. When the user ask a question, the code sends the current balance to the AI so it can give real advice based on the user's money.
-* **Saving Data:** Since we didn't want the app to delete everything when closed, a JSON file is used to store data. Its like a text file that the code can read and write containing the data of the user.
+**1. Core Features**
 
-**2. Technologies used:**
+**Login and Sign Up:** A custom system that handles user data. When a user signs up, the app checks if the username already exists to prevent duplicates. If unique, it creates a new dictionary entry with the password and a starting balance of ₱0.00. Upon login, the app checks the JSON file for matching credentials. If it's a new user, a pop-up asks for an Initial Starting Balance.
 
-PySide6 - This is the library used to make the window, buttons and layout.
-***
-Gemini API- A string of letters and numbers that is needed so the code can use Gemini AI.
-***
-JSON - A simple way to store account data and balance without needing a huge database.
-***
-Qt Style Sheets(QSS) - It works similarly to CSS (Cascading Style Sheets) in web development, allowing developers to change colors, backgrounds, borders and layouts of widgets without changing the underlying code.
-***
+**Adding and Spending Money:** Functions process deposits and expenses. Inputs are validated using **try-except** to handle non-numeric errors. The History List now includes Action Buttons (📝 and ✕) for editing or deleting transactions, with a safeguard that prevents the user from deleting their Initial Balance entry.
 
-3.** Backend and Frontend:**
-     
- When a user interacts with the Frontend (like clicking "ADD"), it sends a Signal to the Backend. The Backend then processes the logic—performing the math, updating the account data, and saving it to the JSON file. Once the data is processed, the Backend sends a response back to the Frontend by calling a refresh function. This tells the UI to update the labels on the screen so the user immediately sees their new balance. For the Expense Bot, the Backend also acts as a bridge, sending the user's balance and question to the Gemini API and then displaying the AI's answer back in the chat window.
+**Expense Bot (AI):** Integrated via the google-genai library. The bot uses a QThread (AIWorker) to prevent the UI from freezing while generating responses. It acts as a financial coach, receiving context from the user's current balance to provide tailored advice.
 
-4.**Decisions & Trade-offs:**
+**Income Vault (Lock System):** A specialized feature allowing users to "lock" money for a set duration (minutes, hours, or days). It includes logic for early withdrawal penalties (10% fee) to encourage better saving habits.
 
-* **Simple Files vs. Databases:** I chose to use a JSON file instead of a big database because my app is for one person at a time. It's much faster to set up for a school project and easy to read.
-* **One Window Design:** Instead of having five different windows pop up, I kept everything in one window that changes its content. This makes the app feel smoother and less messy.
-* **Local Storage:** I decided to keep the JSON file in the same folder as the script. This makes the app "portable" so it works on any computer.
+**Persistent Data:** All data is stored in users_data.json. This ensures that even if the computer restarts, the user's net worth, history, and vault timers remain exactly as they left them.
+
+**2. Technologies Used**
+
+**PySide6:** The framework for the GUI, using QStackedWidget to swap pages seamlessly.
+
+G**emini API (google-genai):** Used to connect to the gemini-3.1-flash-lite-preview model for fast, intelligent financial feedback.
+
+**JSON:** A lightweight data-interchange format used as our primary "database."
+
+**Qt Style Sheets (QSS):** A custom dark-themed UI with high-contrast colors (Green for profit, Red for expenses, Blue for buttons). We used Inline Styles and !important CSS flags to force consistent sizing on smaller UI elements like the history action buttons.
+
+**3. Backend and Frontend Logic**
+
+The app follows a Signal-Driven Architecture:
+
+Trigger: User clicks a button (e.g., "DEPOSIT").
+
+Signal: The Frontend sends the input data to the Backend function process_money.
+
+Logic: The Backend performs the math, updates the dictionary, and writes to users_data.json.
+
+Refresh: The Backend calls refresh_ui(), which loops through the transaction history and rebuilds the list labels and action buttons with specific styles to ensure they are small and square (22x22px).
+
+AI Bridge: For the chat, the Backend sends the user's prompt to Gemini and uses a Signal to "callback" the UI once the AI has finished talking.
+
+**4. Decisions & Trade-offs**
+
+**JSON over SQL:** Chose JSON for portability and simplicity in a school project. It allows the teacher to open the data file in a simple text editor to see how the accounts are structured.
+
+**Inline Styling for Buttons:** To ensure the Delete (✕) button didn't stay "too big," we chose to use hardcoded inline styles (setStyleSheet) inside the loop. While less "clean" than a global CSS file, it was the most effective way to override the default button padding.
+
+**Single-Window Navigation:** Used QStackedWidget instead of multiple QDialogs. This keeps the user experience focused and prevents "window clutter" on the desktop.
+
+**Initial Balance Protection:** A deliberate design choice was made to hide the delete button for the first transaction. This prevents the user from accidentally "orphaning" their balance and breaking the math logic of the history.
 
