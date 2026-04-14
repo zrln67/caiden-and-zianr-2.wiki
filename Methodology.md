@@ -14,7 +14,7 @@
 
 **PySide6:** The framework for the GUI, using QStackedWidget to swap pages seamlessly.
 
-G**emini API (google-genai):** Used to connect to the gemini-3.1-flash-lite-preview model for fast, intelligent financial feedback.
+**Gemini API (google-genai):** Used to connect to the gemini-3.1-flash-lite-preview model for fast, intelligent financial feedback.
 
 **JSON:** A lightweight data-interchange format used as our primary "database."
 
