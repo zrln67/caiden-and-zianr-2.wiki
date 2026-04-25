@@ -1,46 +1,53 @@
-**1. Core Features**
+**1. Core Features & Implementation**
 
-**Login and Sign Up:** A custom system that handles user data. When a user signs up, the app checks if the username already exists to prevent duplicates. If unique, it creates a new dictionary entry with the password and a starting balance of ₱0.00. Upon login, the app checks the JSON file for matching credentials. If it's a new user, a pop-up asks for an Initial Starting Balance.
+**Adaptive User Session Management:**
+The system handles user authentication via a localized JSON lookup.
 
-**Adding and Spending Money:** Functions process deposits and expenses. Inputs are validated using **try-except** to handle non-numeric errors. The History List now includes Action Buttons (📝 and ✕) for editing or deleting transactions, with a safeguard that prevents the user from deleting their Initial Balance entry.
+New Users: Automatically initialized with a structured data template (balance, empty history, and vault defaults).
 
-**Expense Bot (AI):** Integrated via the google-genai library. The bot uses a QThread (AIWorker) to prevent the UI from freezing while generating responses. It acts as a financial coach, receiving context from the user's current balance to provide tailored advice.
+**Existing Users:** On login, the system triggers a Catch-Up Logic that scans for "Automatic" bills that may have become due while the app was closed, ensuring the balance is accurate to the current system date.
 
-**Income Vault (Lock System):** A specialized feature allowing users to "lock" money for a set duration (minutes, hours, or days). It includes logic for early withdrawal penalties (10% fee) to encourage better saving habits.
+**Dynamic Transaction Engine:**
+Processes manual income and spending using a Mode-Based logic (plus vs minus). All inputs undergo real-time validation via try-except blocks to prevent crashes from non-numeric or empty strings.
 
-**Persistent Data:** All data is stored in users_data.json. This ensures that even if the computer restarts, the user's net worth, history, and vault timers remain exactly as they left them.
+**Automated Recurring Bill Manager:**
+Developed a specialized scheduler that supports Daily, Weekly, Monthly, and Yearly cycles. It utilizes datetime object arithmetic to calculate the next billing date and can operate in two modes:
+
+**Manual:** Alerts the user when a bill is overdue.
+
+**Automatic:** Silently deducts the amount and updates the next date upon application startup.
+
+**The Saving Vault (Lock System):**
+A specialized "Savings" feature that moves liquid funds into a locked state. The logic uses an ISO-formatted timestamp to verify if the "release time" has passed.
+
+**Constraint:** Funds are strictly untouchable until the timer expires, simulating real-world fixed-term deposits.
 
 **2. Technologies Used**
 
-**PySide6:** The framework for the GUI, using QStackedWidget to swap pages seamlessly.
+**PySide6 (Qt for Python):** Used as the primary GUI framework. We utilized QStackedWidget to manage a "Single-Window" experience, swapping between the Login, Dashboard and Bill Management views without window clutter.
 
-**Gemini API (google-genai):** Used to connect to the gemini-3.1-flash-lite-preview model for fast, intelligent financial feedback.
+**JSON (Local Database):** Acts as a lightweight, human-readable database. It allows the system to remain portable (no SQL server required) and makes debugging easier for educators or reviewers.
 
-**JSON:** A lightweight data-interchange format used as our primary "database."
+**Python Datetime/Timedelta:** Crucial for the "time-aware" features. It handles the logic for calculating future dues and vault expiration.
 
-**Qt Style Sheets (QSS):** A custom dark-themed UI with high-contrast colors (Green for profit, Red for expenses, Blue for buttons). We used Inline Styles and !important CSS flags to force consistent sizing on smaller UI elements like the history action buttons.
+**QSS (Qt Style Sheets):** Implemented a high-contrast dark theme. Colors are used semantically: Green (#22C55E) for profit, Red (#EF4444) for debt/expenses, and Gold (#EAB308) for the Savings Vault.
 
-**3. Backend and Frontend Logic**
+**3. Backend & Frontend Architecture**
 
-The app follows a Signal-Driven Architecture:
+The application follows an Event-Driven Signal Architecture:
 
-Trigger: User clicks a button (e.g., "DEPOSIT").
+**Trigger:** A user clicks a button (e.g., "Pay Now" or "Save Bill").
 
-Signal: The Frontend sends the input data to the Backend function process_money.
+**Processing:** The logic layer updates the Python dictionary representing the user's data.
 
-Logic: The Backend performs the math, updates the dictionary, and writes to users_data.json.
+**Persistence:** The save_data() method immediately serializes the dictionary to users_data.json to prevent data loss.
 
-Refresh: The Backend calls refresh_ui(), which loops through the transaction history and rebuilds the list labels and action buttons with specific styles to ensure they are small and square (22x22px).
+**UI Sync:** The refresh_ui() function is called, which clears and reconstructs the lists (QListWidget) using custom Row Rendering. This ensures that the UI always reflects the "Single Source of Truth" (the JSON file).
 
-AI Bridge: For the chat, the Backend sends the user's prompt to Gemini and uses a Signal to "callback" the UI once the AI has finished talking.
+4. Design Decisions & Trade-offs
 
-**4. Decisions & Trade-offs**
+**QListWidgetItem Custom Widgets:** Instead of simple text lists, we used setItemWidget to embed interactive buttons (Edit/Pay/Delete) directly into each row. This provides a modern, "App-like" feel compared to standard desktop software.
 
-**JSON over SQL:** Chose JSON for portability and simplicity in a school project. It allows the teacher to open the data file in a simple text editor to see how the accounts are structured.
+**ISO Formatting for Dates:** We chose isoformat() for date storage. While less readable than "MM/DD/YYYY" inside the raw JSON, it is standard for machine parsing and ensures the math logic never breaks across different computer regions.
 
-**Inline Styling for Buttons:** To ensure the Delete (✕) button didn't stay "too big," we chose to use hardcoded inline styles (setStyleSheet) inside the loop. While less "clean" than a global CSS file, it was the most effective way to override the default button padding.
-
-**Single-Window Navigation:** Used QStackedWidget instead of multiple QDialogs. This keeps the user experience focused and prevents "window clutter" on the desktop.
-
-**Initial Balance Protection:** A deliberate design choice was made to hide the delete button for the first transaction. This prevents the user from accidentally "orphaning" their balance and breaking the math logic of the history.
-
+**Negative Balance Support:** Unlike simple trackers, our system allows the balance to go negative, turning the label Red. This was a deliberate choice to help users track "Total Debt" rather than just "Liquid Cash."
